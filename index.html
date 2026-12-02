@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#7562a8">
+  
   <meta name="description" content="Microunidad interactiva: números japoneses del 0 al 99 y precios en yenes.">
   <title>Unidad 1 · Números japoneses | Equipo Fuji</title>
 <style>
@@ -166,6 +166,7 @@ input:focus,textarea:focus{border-color:#a997cf!important;box-shadow:0 0 0 3px #
 <!-- Icono oficial de FUJI -->
 <link rel="icon" type="image/jpeg" href="./logo-fuji.jpeg">
 <link rel="apple-touch-icon" href="./logo-fuji.jpeg">
+<link rel="manifest" href="./manifest.json">
 
 <!-- Configuración para iOS -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -175,8 +176,10 @@ input:focus,textarea:focus{border-color:#a997cf!important;box-shadow:0 0 0 3px #
 <!-- Color de la aplicación -->
 <meta name="theme-color" content="#f5efff">
 <meta name="application-name" content="FUJI">
+<style>#fujiOffline{padding:10px 16px;background:#eee9f8;color:#65528f;text-align:center;font-size:13px}#fujiOffline button{margin:5px;border:1px solid #d7c9eb;border-radius:8px;padding:7px;background:white;color:#65528f}</style>
 </head>
-<body> 
+<body>
+<div id="fujiOffline" role="status"><span id="fujiNet"></span> · <span id="fujiCache">Preparando modo offline…</span> <button id="fujiDownload" type="button" hidden>Guardar PDF sin conexión</button></div> 
 <div class="fuji-brand">
   <img src="./logo-fuji.jpeg" alt="Logo oficial de FUJI">
   <h1>FUJI · 藤</h1>
@@ -1292,9 +1295,8 @@ input:focus,textarea:focus{border-color:#a997cf!important;box-shadow:0 0 0 3px #
 <!-- FIN NUEVOS MODULOS FUJI -->
 
 <section id="recursos" class="section tinted">
-  <div class="section-heading"><p class="eyebrow">08 · RECURSOS EXTERNOS</p><h2>Continúa explorando</h2><p>Los campos están listos para que el equipo o el docente agreguen los enlaces de los materiales existentes.</p></div>
-  <div 
-<div class="resource-grid">
+  <div class="section-heading"><p class="eyebrow">08 · RECURSOS EXTERNOS</p><h2>Continúa explorando</h2><p>Consulta los materiales y actividades del equipo.</p></div>
+  <div class="resource-grid">
 
   <article class="resource-card">
     <span>🎨</span>
@@ -1352,7 +1354,7 @@ input:focus,textarea:focus{border-color:#a997cf!important;box-shadow:0 0 0 3px #
 
 </div>
 
-      <p class="notice">Canva, Padlet, Educaplay y Kahoot requieren conexión a internet. Los enlaces se guardan en este navegador. Por seguridad y compatibilidad, se abren en una pestaña nueva; la inserción dentro de la app depende de los permisos y opciones de cada plataforma.</p>
+      <p class="notice">Padlet, Educaplay y Kahoot requieren internet. Los PDF pueden consultarse sin conexión después de guardarlos en el dispositivo.</p>
 </section>
 
 <section id="conclusion" class="section conclusion">
@@ -1488,21 +1490,11 @@ $("#convertNumber").addEventListener("click",updateCalculator);
 $("#numberInput").addEventListener("keydown",e=>{if(e.key==="Enter")updateCalculator()});
 $("#speakNumber").addEventListener("click",()=>{let t=$("#calcResult").dataset.speech;if(t)speak(t);else $("#calcError").textContent="Primero convierte un número válido.";});
 
-// External URLs persist locally and are intentionally opened in a new tab.
-const resourceKeys=["urlCanva","urlPadlet","urlEducaplay","urlKahoot"];
-resourceKeys.forEach(id=>{let v=localStorage.getItem("fuji_"+id);if(v)$("#"+id).value=v;$("#"+id).addEventListener("change",()=>localStorage.setItem("fuji_"+id,$("#"+id).value.trim()));});
-$$("[data-resource]").forEach(btn=>btn.addEventListener("click",()=>{
- let val=$("#"+btn.dataset.resource).value.trim();
- try{let u=new URL(val);if(!["https:","http:"].includes(u.protocol))throw 0;window.open(u.href,"_blank","noopener,noreferrer");}
- catch(e){alert("Agrega una URL válida que comience con https:// o http://");}
-}));
-
 // Reflection and checklist are local to this browser.
 $("#reflectionText").value=localStorage.getItem("fujiReflection")||"";
 $("#saveReflection").addEventListener("click",()=>{localStorage.setItem("fujiReflection",$("#reflectionText").value);$("#reflectionStatus").textContent="Reflexión guardada en este dispositivo. Recuerda compartirla por el canal docente si se solicita.";});
 $$(".selfcheck").forEach((c,i)=>{c.checked=localStorage.getItem("fujiCheck"+i)==="true";c.addEventListener("change",()=>localStorage.setItem("fujiCheck"+i,c.checked));});
 
-if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./service-worker.js").catch(()=>{}));}
 
 </script>
 
@@ -1734,5 +1726,20 @@ if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventL
 </script>
 
 <!-- FIN DEL TECLADO JAPONES FUJI -->
+<script>
+(()=>{
+ const net=document.getElementById('fujiNet'), status=document.getElementById('fujiCache'), btn=document.getElementById('fujiDownload');
+ const update=()=>{net.textContent=navigator.onLine?'● Con conexión':'○ Sin conexión';btn.disabled=!navigator.onLine;};
+ update();addEventListener('online',update);addEventListener('offline',update);
+ const pdfs=['./Formacion_de_decenas.pdf','./Los_numeros_4_7_9.pdf'];
+ if(!('serviceWorker' in navigator)||!window.isSecureContext){status.textContent='Abre FUJI desde GitHub Pages para activar el modo offline.';return;}
+ navigator.serviceWorker.register('./service-worker.js').then(()=>navigator.serviceWorker.ready).then(async()=>{
+ status.textContent='Modo offline preparado';btn.hidden=false;
+ const cache=await caches.open('fuji-pdfs-v1');
+ if((await Promise.all(pdfs.map(x=>cache.match(x)))).every(Boolean))status.textContent='Modo offline y PDF preparados';
+ btn.onclick=async()=>{btn.disabled=true;status.textContent='Guardando PDF…';try{for(const url of pdfs){const r=await fetch(url,{cache:'reload'});if(!r.ok||!r.headers.get('content-type')?.includes('pdf'))throw Error(url);await cache.put(url,r);}status.textContent='Modo offline y PDF preparados';}catch(e){status.textContent='No se guardaron todos los PDF. Comprueba los archivos y vuelve a intentar.';}finally{btn.disabled=!navigator.onLine;}};
+ }).catch(()=>{status.textContent='No se pudo preparar el modo offline.';});
+})();
+</script>
 </body>
 </html>

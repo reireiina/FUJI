@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "FUJI · Aprende japonés",
+  "short_name": "FUJI",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5efff",
+  "theme_color": "#f5efff",
+  "icons": [
+    {
+      "src": "./logo-fuji.jpeg",
+      "sizes": "any",
+      "type": "image/jpeg"
+    }
+  ]
+}
